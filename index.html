@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kitar Scanner" />
+  <title>Kitar Scanner</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #f5f5f0;
+      --surface: #ffffff;
+      --surface2: #f0efea;
+      --border: rgba(0,0,0,0.1);
+      --border2: rgba(0,0,0,0.18);
+      --text: #1a1a18;
+      --text2: #5f5e5a;
+      --text3: #9a9892;
+      --teal: #1D9E75;
+      --teal-light: #E1F5EE;
+      --teal-dark: #0F6E56;
+      --red: #E24B4A;
+      --red-light: #FCEBEB;
+      --mono: 'Courier New', Courier, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a18;
+        --surface: #2c2c2a;
+        --surface2: #232321;
+        --border: rgba(255,255,255,0.1);
+        --border2: rgba(255,255,255,0.18);
+        --text: #f0efea;
+        --text2: #a8a7a0;
+        --text3: #6a6960;
+        --teal-light: #04342C;
+        --red-light: #501313;
+      }
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; }
+    body { padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+
+    .app { max-width: 480px; margin: 0 auto; padding: 1rem; }
+
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; padding-top: 0.5rem; }
+    .header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .header span { font-size: 12px; color: var(--text3); }
+
+    .status-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); margin-bottom: 1.25rem; padding: 10px 14px; background: var(--surface); border-radius: 10px; border: 0.5px solid var(--border); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: background 0.3s; }
+    .status-dot.connected { background: var(--teal); }
+    .status-dot.error { background: var(--red); }
+
+    .mode-toggle { display: flex; gap: 6px; margin-bottom: 1.25rem; background: var(--surface2); border-radius: 10px; padding: 4px; }
+    .mode-btn { flex: 1; padding: 9px; border-radius: 8px; font-size: 14px; cursor: pointer; border: none; background: transparent; color: var(--text2); font-weight: 400; transition: all 0.15s; }
+    .mode-btn.active { background: var(--surface); color: var(--text); font-weight: 500; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    .section-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+
+    .location-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 0.75rem; transition: all 0.2s; }
+    .location-card.active { border: 1.5px solid var(--teal); background: var(--teal-light); }
+    .location-display { font-size: 24px; font-weight: 600; font-family: var(--mono); color: var(--text); letter-spacing: 0.04em; }
+    .location-display.empty { font-size: 14px; color: var(--text3); font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 400; }
+    .location-sub { font-size: 12px; color: var(--teal-dark); margin-top: 5px; }
+
+    .input-row { display: flex; gap: 8px; align-items: center; margin-bottom: 1rem; }
+    .input-row input { flex: 1; height: 44px; border-radius: 10px; border: 0.5px solid var(--border2); background: var(--surface); color: var(--text); font-size: 15px; padding: 0 12px; font-family: var(--mono); outline: none; -webkit-appearance: none; }
+    .input-row input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(29,158,117,0.15); }
+    .input-row input::placeholder { font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text3); font-size: 14px; }
+
+    .btn { height: 44px; padding: 0 16px; border-radius: 10px; font-size: 14px; cursor: pointer; border: 0.5px solid var(--border2); background: var(--surface); color: var(--text); white-space: nowrap; font-weight: 500; }
+    .btn:active { transform: scale(0.96); }
+    .btn-teal { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .btn-sm { height: 36px; font-size: 13px; padding: 0 12px; }
+
+    .queue-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 1rem; }
+    .queue-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .queue-badge { font-size: 12px; font-weight: 500; background: var(--surface2); border: 0.5px solid var(--border); border-radius: 20px; padding: 3px 10px; color: var(--text2); }
+    .queue-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .queue-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; background: var(--surface2); border-radius: 8px; }
+    .queue-item .inv { font-family: var(--mono); font-size: 13px; color: var(--text); }
+    .queue-item .loc-tag { font-size: 11px; color: var(--teal-dark); background: var(--teal-light); padding: 2px 7px; border-radius: 5px; margin-top: 3px; font-family: var(--mono); }
+    .queue-item .rm-btn { width: 28px; height: 28px; border-radius: 6px; border: none; background: transparent; color: var(--text3); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .queue-item .rm-btn:active { background: var(--red-light); color: var(--red); }
+    .empty-state { font-size: 13px; color: var(--text3); text-align: center; padding: 1rem 0; }
+
+    .submit-btn { width: 100%; height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; border: none; background: var(--teal); color: #fff; margin-bottom: 1rem; letter-spacing: -0.01em; transition: all 0.15s; }
+    .submit-btn:disabled { background: var(--surface2); color: var(--text3); cursor: not-allowed; }
+    .submit-btn:not(:disabled):active { transform: scale(0.98); background: var(--teal-dark); }
+
+    .log-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 2rem; }
+    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .log-item { font-size: 12px; color: var(--text2); border-left: 2px solid var(--border); padding: 4px 0 4px 10px; }
+    .log-item.ok { border-color: var(--teal); }
+    .log-item.fail { border-color: var(--red); }
+    .log-item .log-inv { font-family: var(--mono); color: var(--text); font-size: 13px; }
+    .log-item .log-ts { color: var(--text3); font-size: 11px; margin-top: 2px; }
+    .clear-btn { font-size: 12px; padding: 4px 10px; height: auto; color: var(--red); border-color: rgba(226,75,74,0.3); background: var(--red-light); }
+
+    .toast { position: fixed; bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: #3B6D11; color: #EAF3DE; font-size: 14px; font-weight: 500; padding: 11px 22px; border-radius: 10px; white-space: nowrap; z-index: 999; opacity: 0; transition: opacity 0.2s; pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+    .toast.show { opacity: 1; }
+    .toast.error { background: #993C1D; color: #FAECE7; }
+
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; vertical-align: middle; margin-right: 8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>Kitar Scanner</h1>
+    <span id="modeLabel">Inbound</span>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Menghubungkan ke Firebase...</span>
+  </div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeInbound" onclick="setMode('inbound')">📥 Inbound</button>
+    <button class="mode-btn" id="modeRelocate" onclick="setMode('relocate')">🔄 Relocate</button>
+  </div>
+
+  <div class="section-label">Lokasi aktif</div>
+  <div class="location-card" id="locationCard">
+    <div class="location-display empty" id="locationDisplay">Scan atau ketik lokasi terlebih dahulu</div>
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="locationInput" placeholder="Contoh: C3-L3-B4" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')setLocation()" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" />
+    <button class="btn btn-teal" onclick="setLocation()">Set</button>
+  </div>
+
+  <div class="section-label">Scan unit</div>
+  <div class="input-row">
+    <input type="text" id="unitInput" placeholder="Scan Inventory Number" onkeydown="if(event.key==='Enter')addUnit()" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" />
+    <button class="btn" onclick="addUnit()">Tambah</button>
+  </div>
+
+  <div class="queue-card">
+    <div class="queue-header">
+      <span class="section-label" style="margin-bottom:0">Antrian</span>
+      <span class="queue-badge" id="queueCount">0 unit</span>
+    </div>
+    <div class="queue-list" id="queueList">
+      <div class="empty-state">Belum ada unit ditambahkan</div>
+    </div>
+  </div>
+
+  <button class="submit-btn" id="submitBtn" onclick="submitAll()" disabled>Simpan ke Firebase</button>
+
+  <div class="log-card">
+    <div class="queue-header" style="margin-bottom:10px">
+      <span class="section-label" style="margin-bottom:0">Log sesi ini</span>
+      <button class="btn btn-sm clear-btn" onclick="clearLog()" id="clearLogBtn" style="display:none">Hapus log</button>
+    </div>
+    <div class="log-list" id="logList">
+      <div class="empty-state">Belum ada aktivitas</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBtGDMQvyHHzPUaoLfL5rwq21LYprQyYGc",
+  authDomain: "kitar-database.firebaseapp.com",
+  databaseURL: "https://kitar-database-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "kitar-database",
+  storageBucket: "kitar-database.firebasestorage.app",
+  messagingSenderId: "208292187050",
+  appId: "1:208292187050:web:9077fc7cc293177ebff9d3"
+};
+
+let db, currentLocation = '', queue = [], sessionLog = [], currentMode = 'inbound';
+
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+  db.ref('.info/connected').on('value', snap => {
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    if (snap.val()) {
+      dot.className = 'status-dot connected';
+      txt.textContent = 'Firebase terhubung ✓';
+    } else {
+      dot.className = 'status-dot error';
+      txt.textContent = 'Tidak terhubung — periksa internet';
+    }
+  });
+} catch(e) {
+  document.getElementById('statusDot').className = 'status-dot error';
+  document.getElementById('statusText').textContent = 'Gagal inisialisasi Firebase';
+}
+
+function setMode(m) {
+  currentMode = m;
+  document.getElementById('modeLabel').textContent = m === 'inbound' ? 'Inbound' : 'Relocate';
+  document.getElementById('modeInbound').className = 'mode-btn' + (m === 'inbound' ? ' active' : '');
+  document.getElementById('modeRelocate').className = 'mode-btn' + (m === 'relocate' ? ' active' : '');
+  queue = [];
+  renderQueue();
+}
+
+function setLocation() {
+  const v = document.getElementById('locationInput').value.trim().toUpperCase();
+  if (!v) return;
+  currentLocation = v;
+  const card = document.getElementById('locationCard');
+  const disp = document.getElementById('locationDisplay');
+  disp.className = 'location-display';
+  disp.textContent = v;
+  card.className = 'location-card active';
+  let sub = document.getElementById('locationSub');
+  if (!sub) {
+    sub = document.createElement('div');
+    sub.id = 'locationSub';
+    sub.className = 'location-sub';
+    card.appendChild(sub);
+  }
+  sub.textContent = 'Aktif — scan unit sekarang';
+  document.getElementById('locationInput').value = '';
+  document.getElementById('unitInput').focus();
+  showToast('Lokasi: ' + v);
+}
+
+function addUnit() {
+  const inp = document.getElementById('unitInput');
+  const v = inp.value.trim().toUpperCase();
+  inp.value = '';
+  if (!v) return;
+  if (!currentLocation) { showToast('Set lokasi dulu!', true); return; }
+  if (queue.find(u => u.inv === v)) { showToast('Unit sudah ada di antrian', true); return; }
+  queue.push({ inv: v, location: currentLocation });
+  renderQueue();
+  inp.focus();
+}
+
+function removeFromQueue(inv) {
+  queue = queue.filter(u => u.inv !== inv);
+  renderQueue();
+}
+
+function renderQueue() {
+  const list = document.getElementById('queueList');
+  document.getElementById('queueCount').textContent = queue.length + ' unit';
+  document.getElementById('submitBtn').disabled = queue.length === 0;
+  if (queue.length === 0) {
+    list.innerHTML = '<div class="empty-state">Belum ada unit ditambahkan</div>';
+    return;
+  }
+  list.innerHTML = queue.map(u => `
+    <div class="queue-item">
+      <div>
+        <div class="inv">${u.inv}</div>
+        <div class="loc-tag">${u.location}</div>
+      </div>
+      <button class="rm-btn" onclick="removeFromQueue('${u.inv}')" aria-label="Hapus">✕</button>
+    </div>
+  `).join('');
+}
+
+async function submitAll() {
+  if (!db || queue.length === 0) return;
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Menyimpan...';
+  const now = new Date();
+  const ts = now.toISOString();
+  const tsLocal = now.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
+  let ok = 0, fail = 0;
+  const snapshot = [...queue];
+  for (const u of snapshot) {
+    try {
+      const payload = {
+        inventoryNumber: u.inv,
+        location: u.location,
+        timestamp: ts,
+        timestampLocal: tsLocal,
+        mode: currentMode,
+        status: 'in_stock'
+      };
+      if (currentMode === 'inbound') payload.inboundDate = ts;
+      else payload.relocatedAt = ts;
+      await db.ref('units/' + u.inv).update(payload);
+      sessionLog.unshift({ inv: u.inv, loc: u.location, ts: tsLocal, ok: true });
+      ok++;
+    } catch(e) {
+      sessionLog.unshift({ inv: u.inv, loc: u.location, ts: tsLocal, ok: false });
+      fail++;
+    }
+  }
+  queue = [];
+  renderQueue();
+  renderLog();
+  btn.innerHTML = 'Simpan ke Firebase';
+  if (fail === 0) showToast(ok + ' unit berhasil disimpan ✓');
+  else showToast(ok + ' berhasil, ' + fail + ' gagal', true);
+}
+
+function renderLog() {
+  const list = document.getElementById('logList');
+  document.getElementById('clearLogBtn').style.display = sessionLog.length ? '' : 'none';
+  if (!sessionLog.length) { list.innerHTML = '<div class="empty-state">Belum ada aktivitas</div>'; return; }
+  list.innerHTML = sessionLog.map(l => `
+    <div class="log-item ${l.ok ? 'ok' : 'fail'}">
+      <div class="log-inv">${l.inv} → ${l.loc}${l.ok ? '' : ' ✕ gagal'}</div>
+      <div class="log-ts">${l.ts}</div>
+    </div>
+  `).join('');
+}
+
+function clearLog() { sessionLog = []; renderLog(); }
+
+let toastTimer;
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 2500);
+}
+
+document.getElementById('locationInput').focus();
+</script>
+</body>
+</html>
